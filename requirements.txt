@@ -1,0 +1,25 @@
+# Core data
+yfinance
+pandas
+numpy
+requests==2.31.0
+
+# FinBERT sentiment
+transformers==4.40.0
+torch==2.2.2
+sentencepiece==0.2.0
+
+# Feature engineering
+pandas-ta==0.3.14b0
+
+# Explainability (used in Step 3)
+shap==0.45.0
+
+# Visualisation / Dashboard (used in Step 4)
+streamlit==1.35.0
+plotly==5.22.0
+
+# Evaluation (used in Step 2–3)
+scikit-learn==1.4.2
+
+#py -m pip install --only-binary :all: -r requirements.txt

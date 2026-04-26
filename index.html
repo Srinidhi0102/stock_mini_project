@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>stockk — AI Stock Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f2f2f2;
+  --surface: #ffffff;
+  --border: #e0e0e0;
+  --text-primary: #1a1a1a;
+  --text-secondary: #666666;
+  --text-muted: #999999;
+  --accent: #0b6e4f;
+  --accent-light: #e8f5f0;
+  --accent-hover: #085c42;
+  --green: #0b8a3e;
+  --red: #c0392b;
+  --green-light: #e8f5ee;
+  --red-light: #fdf0ef;
+  --nav-bg: #ffffff;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+  --radius: 4px;
+  --font: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+/* ── NAV ── */
+nav {
+  background: var(--nav-bg);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: var(--shadow);
+}
+.nav-inner {
+  max-width: 1280px; margin: 0 auto;
+  display: flex; align-items: center; gap: 32px;
+  padding: 0 24px; height: 52px;
+}
+.logo {
+  font-size: 20px; font-weight: 700;
+  color: var(--text-primary); text-decoration: none;
+  letter-spacing: -0.5px;
+  display: flex; align-items: center; gap: 2px;
+}
+.logo .dot { color: var(--accent); }
+.nav-links { display: flex; gap: 4px; margin-left: 8px; }
+.nav-link {
+  padding: 6px 12px; border-radius: var(--radius);
+  color: var(--text-secondary); font-size: 13px; font-weight: 500;
+  text-decoration: none; cursor: pointer;
+  transition: all 0.15s;
+  border: none; background: none;
+}
+.nav-link:hover { background: var(--accent-light); color: var(--accent); }
+.nav-link.active { color: var(--accent); font-weight: 600; }
+.nav-spacer { flex: 1; }
+.nav-search-mini {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 5px 12px;
+  width: 240px;
+}
+.nav-search-mini input {
+  border: none; background: none; outline: none;
+  font-size: 13px; color: var(--text-primary); width: 100%;
+  font-family: var(--font);
+}
+.nav-search-mini input::placeholder { color: var(--text-muted); }
+
+/* ── HOME ── */
+.home-hero {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 80px 24px;
+  text-align: center;
+}
+.hero-logo {
+  font-size: 52px; font-weight: 700;
+  color: var(--text-primary); letter-spacing: -2px;
+  margin-bottom: 12px;
+}
+.hero-logo .dot { color: var(--accent); }
+.hero-tagline {
+  font-size: 16px; color: var(--text-secondary);
+  margin-bottom: 36px; font-weight: 400;
+}
+.search-box {
+  max-width: 600px; margin: 0 auto 28px;
+  position: relative;
+}
+.search-box input {
+  width: 100%; padding: 14px 20px 14px 48px;
+  border: 1.5px solid var(--border); border-radius: 6px;
+  font-size: 15px; font-family: var(--font);
+  background: var(--surface); color: var(--text-primary);
+  outline: none; transition: border-color 0.2s;
+  box-shadow: var(--shadow-md);
+}
+.search-box input:focus { border-color: var(--accent); }
+.search-icon {
+  position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); font-size: 18px;
+}
+.search-results {
+  position: absolute; top: 100%; left: 0; right: 0;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 0 0 6px 6px; z-index: 200; display: none;
+  box-shadow: var(--shadow-md);
+}
+.search-result-item {
+  padding: 10px 16px; cursor: pointer; display: flex;
+  align-items: center; gap: 12px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+}
+.search-result-item:last-child { border-bottom: none; }
+.search-result-item:hover { background: var(--accent-light); }
+.sri-ticker {
+  font-size: 12px; font-weight: 600; color: var(--accent);
+  background: var(--accent-light); padding: 2px 6px; border-radius: 3px;
+  min-width: 70px; text-align: center;
+}
+.sri-name { font-size: 13px; color: var(--text-primary); }
+.sri-exch { font-size: 11px; color: var(--text-muted); margin-left: auto; }
+
+.analyse-row {
+  display: flex; align-items: center; gap: 10px;
+  justify-content: center; flex-wrap: wrap;
+}
+.analyse-label { font-size: 13px; color: var(--text-secondary); }
+.analyse-chip {
+  padding: 5px 14px; border: 1px solid var(--border);
+  border-radius: 20px; font-size: 13px; color: var(--text-secondary);
+  cursor: pointer; background: var(--surface); transition: all 0.15s;
+}
+.analyse-chip:hover {
+  border-color: var(--accent); color: var(--accent);
+  background: var(--accent-light);
+}
+
+/* ── MARKETS STRIP ── */
+.markets-strip {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 10px 24px;
+}
+.markets-inner {
+  max-width: 1280px; margin: 0 auto;
+  display: flex; gap: 32px; align-items: center; overflow-x: auto;
+}
+.market-item { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+.market-name { font-size: 12px; color: var(--text-muted); }
+.market-val { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.market-chg { font-size: 12px; }
+.up { color: var(--green); } .down { color: var(--red); }
+
+/* ── MAIN LAYOUT ── */
+.main-container {
+  max-width: 1280px; margin: 0 auto; padding: 24px;
+  display: none;
+}
+.main-container.visible { display: block; }
+.home-container {
+  max-width: 1280px; margin: 0 auto; padding: 24px;
+}
+
+/* ── SECTION HEADING ── */
+.section-head {
+  font-size: 13px; font-weight: 600; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.8px;
+  margin-bottom: 12px; margin-top: 28px;
+  padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px;
+  box-shadow: var(--shadow);
+}
+.card-title {
+  font-size: 12px; font-weight: 600; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;
+}
+.card-value {
+  font-size: 22px; font-weight: 600; color: var(--text-primary);
+}
+.card-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+/* ── GRID ── */
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 16px; }
+@media(max-width:768px){
+  .grid-4,.grid-3,.grid-2 { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── STOCK PAGE ── */
+.stock-header {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px 24px;
+  margin-bottom: 16px; box-shadow: var(--shadow);
+}
+.stock-title-row {
+  display: flex; align-items: flex-start; gap: 16px;
+  justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px;
+}
+.stock-name { font-size: 26px; font-weight: 700; color: var(--text-primary); }
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;
+  background: var(--accent-light); color: var(--accent);
+  border: 1px solid #b8ddd2;
+}
+.badge-nse { background: #e8f0fe; color: #1a56c4; border-color: #b3c8fb; }
+.stock-price-row {
+  display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+}
+.stock-price { font-size: 32px; font-weight: 700; color: var(--text-primary); }
+.stock-chg { font-size: 15px; font-weight: 600; }
+.stock-date { font-size: 12px; color: var(--text-muted); }
+.stock-links { display: flex; gap: 12px; margin-top: 8px; }
+.stock-link {
+  font-size: 12px; color: var(--accent); text-decoration: none;
+  display: flex; align-items: center; gap: 4px;
+}
+.stock-link:hover { text-decoration: underline; }
+.stock-actions { display: flex; gap: 8px; }
+.btn {
+  padding: 7px 16px; border-radius: var(--radius);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  font-family: var(--font); transition: all 0.15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.btn-primary {
+  background: var(--accent); color: #fff; border: none;
+}
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-outline {
+  background: var(--surface); color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── METRICS TABLE ── */
+.metrics-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 0; border: 1px solid var(--border);
+}
+.metric-cell {
+  padding: 12px 16px; border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.metric-cell:nth-child(3n) { border-right: none; }
+.metric-cell:nth-last-child(-n+3) { border-bottom: none; }
+.metric-key { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; }
+.metric-val { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+
+/* ── TABS ── */
+.tabs {
+  display: flex; border-bottom: 2px solid var(--border);
+  margin-bottom: 0; background: var(--surface);
+  overflow-x: auto; flex-wrap: nowrap;
+}
+.tab {
+  padding: 10px 18px; font-size: 13px; font-weight: 500;
+  color: var(--text-secondary); cursor: pointer; white-space: nowrap;
+  border-bottom: 2px solid transparent; margin-bottom: -2px;
+  transition: all 0.15s; user-select: none;
+}
+.tab:hover { color: var(--accent); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ── CHART AREA ── */
+.chart-container {
+  background: var(--surface); border: 1px solid var(--border);
+  border-top: none; border-radius: 0 0 var(--radius) var(--radius);
+  padding: 20px; position: relative;
+}
+.timeframe-row {
+  display: flex; gap: 4px; margin-bottom: 16px;
+  align-items: center; flex-wrap: wrap;
+}
+.tf-btn {
+  padding: 4px 12px; border: 1px solid var(--border);
+  border-radius: 3px; font-size: 12px; font-weight: 500;
+  cursor: pointer; background: var(--surface);
+  color: var(--text-secondary); transition: all 0.15s;
+  font-family: var(--font);
+}
+.tf-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tf-btn.active {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.chart-type-row {
+  display: flex; gap: 4px; margin-left: auto;
+}
+
+/* ── ABOUT BOX ── */
+.about-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+}
+.about-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.about-text { font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
+.about-kp { margin-top: 12px; }
+.kp-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.kp-item {
+  font-size: 12px; color: var(--text-secondary);
+  padding: 4px 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: 6px;
+}
+.kp-num {
+  min-width: 20px; font-weight: 600; color: var(--accent); font-size: 11px;
+}
+.read-more {
+  font-size: 12px; color: var(--accent); cursor: pointer;
+  margin-top: 8px; display: inline-block; font-weight: 600;
+}
+
+/* ── TABLE ── */
+.data-table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+  background: var(--surface);
+}
+.data-table th {
+  background: #f9f9f9; color: var(--text-secondary);
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.5px; padding: 9px 12px; text-align: left;
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+.data-table td {
+  padding: 9px 12px; border-bottom: 1px solid #f0f0f0;
+  color: var(--text-primary); white-space: nowrap;
+}
+.data-table tr:hover td { background: var(--accent-light); }
+.data-table tr:last-child td { border-bottom: none; }
+.tbl-wrap {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  overflow: hidden; box-shadow: var(--shadow); overflow-x: auto;
+}
+
+/* ── SCREENER ── */
+.filter-bar {
+  display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+.filter-group { display: flex; flex-direction: column; gap: 4px; }
+.filter-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+.filter-input {
+  padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius);
+  font-size: 13px; font-family: var(--font); color: var(--text-primary);
+  background: var(--bg); outline: none; width: 140px;
+}
+.filter-input:focus { border-color: var(--accent); }
+.quick-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.quick-chip {
+  padding: 5px 12px; border: 1px solid var(--border);
+  border-radius: 20px; font-size: 12px; cursor: pointer;
+  background: var(--surface); color: var(--text-secondary); transition: all 0.15s;
+}
+.quick-chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+.quick-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* ── PREDICT ── */
+.pred-box {
+  border: 1px solid #b8ddd2; border-radius: 6px;
+  background: linear-gradient(135deg, #f0faf7 0%, #ffffff 100%);
+  padding: 24px; text-align: center; margin-bottom: 16px;
+}
+.pred-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; font-weight: 600; }
+.pred-price { font-size: 42px; font-weight: 700; color: var(--text-primary); }
+.pred-ci { font-size: 13px; color: var(--text-muted); margin-top: 6px; }
+.pred-chg { font-size: 16px; font-weight: 600; margin-top: 4px; }
+.info-box {
+  background: #e8f0fe; border-left: 3px solid #1a56c4;
+  border-radius: 0 3px 3px 0; padding: 10px 14px;
+  font-size: 13px; color: #1a4a8a; margin-bottom: 16px;
+}
+.warn-box {
+  background: #fff8e1; border-left: 3px solid #f59e0b;
+  border-radius: 0 3px 3px 0; padding: 10px 14px;
+  font-size: 13px; color: #8a5a00; margin-bottom: 16px;
+}
+
+/* ── SHAP BARS ── */
+.shap-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 0; border-bottom: 1px solid #f0f0f0;
+}
+.shap-rank { width: 24px; text-align: right; font-size: 11px; color: var(--text-muted); }
+.shap-name { width: 160px; font-size: 13px; color: var(--text-primary); font-weight: 500; }
+.shap-group { font-size: 10px; padding: 1px 6px; border-radius: 10px; }
+.shap-bar-bg { flex: 1; height: 8px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+.shap-bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+.shap-value { width: 70px; text-align: right; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+/* ── ABOUT PAGE ── */
+.about-hero {
+  background: var(--accent); color: #fff;
+  padding: 48px 24px; text-align: center; border-radius: var(--radius);
+  margin-bottom: 20px;
+}
+.about-hero h1 { font-size: 36px; font-weight: 700; margin-bottom: 8px; }
+.about-hero p { font-size: 15px; opacity: 0.85; max-width: 600px; margin: 0 auto; }
+
+/* ── RESPONSIVE ── */
+@media(max-width:640px){
+  .metrics-grid { grid-template-columns: repeat(2,1fr); }
+  .stock-name { font-size: 20px; }
+  .hero-logo { font-size: 36px; }
+}
+
+/* ── CANVAS CHART PLACEHOLDER ── */
+.chart-placeholder {
+  width: 100%; height: 300px; background: #fafafa;
+  border: 1px dashed var(--border); border-radius: var(--radius);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); font-size: 13px; position: relative;
+  overflow: hidden;
+}
+
+/* ── LOADING ── */
+.spinner {
+  display: inline-block; width: 16px; height: 16px;
+  border: 2px solid var(--border); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── SIDEBAR LAYOUT ── */
+.stock-layout {
+  display: grid; grid-template-columns: 1fr 280px; gap: 16px;
+}
+@media(max-width:960px){ .stock-layout { grid-template-columns: 1fr; } }
+
+.sidebar-block {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px;
+  margin-bottom: 12px; box-shadow: var(--shadow);
+}
+.sidebar-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; color: var(--text-muted); }
+
+/* ── MINI CHART (SVG inline) ── */
+.mini-chart { width: 100%; height: 60px; }
+
+/* ── PAGE TRANSITIONS ── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border); background: var(--surface);
+  padding: 24px; text-align: center; font-size: 12px; color: var(--text-muted);
+  margin-top: 40px;
+}
+footer strong { color: var(--text-secondary); }
+
+/* ── STATUS TAG ── */
+.status-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 600;
+}
+.status-green { background: var(--green-light); color: var(--green); }
+.status-red { background: var(--red-light); color: var(--red); }
+.status-gray { background: #f0f0f0; color: var(--text-muted); }
+
+/* ── PEER TABLE HIGHLIGHT ── */
+.peer-active td { background: var(--accent-light) !important; font-weight: 600; }
+
+/* ── TYPOGRAPHY ── */
+h1, h2, h3, h4, h5, h6 { font-weight: 700; letter-spacing: -0.3px; }
+code, pre { font-family: var(--font-mono); font-size: 0.9em; }
+code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; color: #d63384; }
+pre { background: #f5f5f5; padding: 12px; border-radius: 4px; overflow-x: auto; border: 1px solid #e0e0e0; }
+pre code { background: none; padding: 0; color: inherit; }
+
+/* ── FONT WEIGHTS ── */
+strong, .font-weight-600 { font-weight: 600; }
+.font-weight-700 { font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a class="logo" onclick="showPage('home')">stockk<span class="dot">.</span></a>
+    <div class="nav-links">
+      <button class="nav-link active" id="nav-home" onclick="showPage('home')">Home</button>
+      <button class="nav-link" id="nav-screener" onclick="showPage('screener')">Screener</button>
+      <button class="nav-link" id="nav-predict" onclick="showPage('predict')">AI Predict</button>
+      <button class="nav-link" id="nav-about" onclick="showPage('about')">About</button>
+    </div>
+    <div class="nav-spacer"></div>
+    <div class="nav-search-mini" id="nav-search-wrap" style="display:none">
+      <span style="color:#999;font-size:14px">🔍</span>
+      <input type="text" id="nav-search-input" placeholder="Search company..." oninput="navSearch(this.value)" onfocus="showNavResults()" onblur="setTimeout(hideNavResults,200)">
+      <div class="search-results" id="nav-search-results"></div>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════ HOME ═══════════════════════════════════════════ -->
+<div id="page-home" class="page active">
+  <!-- Hero -->
+  <div class="home-hero">
+    <div class="hero-logo">stockk<span class="dot">.</span></div>
+    <div class="hero-tagline">AI-powered stock analysis with LSTM, SHAP explainability & Monte Carlo confidence intervals</div>
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="home-search" placeholder="Search for a company or ticker..." oninput="homeSearch(this.value)" onfocus="showHomeResults()" onblur="setTimeout(hideHomeResults,200)" autocomplete="off">
+      <div class="search-results" id="home-search-results"></div>
+    </div>
+    <div class="analyse-row">
+      <span class="analyse-label">Or analyse:</span>
+      <span class="analyse-chip" onclick="openStock('AAPL')">Apple</span>
+      <span class="analyse-chip" onclick="openStock('MSFT')">Microsoft</span>
+      <span class="analyse-chip" onclick="openStock('GOOGL')">Alphabet</span>
+      <span class="analyse-chip" onclick="openStock('TCS.NS')">TCS</span>
+      <span class="analyse-chip" onclick="openStock('RELIANCE.NS')">Reliance</span>
+      <span class="analyse-chip" onclick="openStock('NVDA')">NVIDIA</span>
+    </div>
+  </div>
+
+  <!-- Markets strip -->
+  <div class="markets-strip">
+    <div class="markets-inner" id="markets-strip">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <!-- Home content -->
+  <div class="home-container">
+    <div class="section-head">[UP] Top Gainers</div>
+    <div class="tbl-wrap">
+      <table class="data-table" id="gainers-table">
+        <thead><tr>
+          <th>Company</th><th>CMP (₹/$)</th><th>Change %</th><th>RSI</th><th>Market Cap</th><th>Sector</th>
+        </tr></thead>
+        <tbody id="gainers-body"></tbody>
+      </table>
+    </div>
+
+    <div class="section-head">[DOWN] Top Losers</div>
+    <div class="tbl-wrap">
+      <table class="data-table" id="losers-table">
+        <thead><tr>
+          <th>Company</th><th>CMP (₹/$)</th><th>Change %</th><th>RSI</th><th>Market Cap</th><th>Sector</th>
+        </tr></thead>
+        <tbody id="losers-body"></tbody>
+      </table>
+    </div>
+
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ STOCK PAGE ═══════════════════════════════════════════ -->
+<div id="page-stock" class="page">
+  <div class="main-container visible" id="stock-main">
+    <!-- Stock Header -->
+    <div class="stock-header">
+      <div class="stock-title-row">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+            <span class="stock-name" id="s-name">—</span>
+            <span class="badge" id="s-exchange-badge">NSE</span>
+            <span class="badge badge-nse" id="s-ticker-badge">TICKER</span>
+          </div>
+          <div class="stock-price-row">
+            <span class="stock-price" id="s-price">—</span>
+            <span class="stock-chg" id="s-chg">—</span>
+            <span class="stock-date" id="s-date">—</span>
+          </div>
+          <div class="stock-links" id="s-links"></div>
+        </div>
+        <div class="stock-actions">
+          <button class="btn btn-outline" onclick="exportData()">⬇ Export to Excel</button>
+          <button class="btn btn-primary" onclick="runPrediction()">[P] AI Predict</button>
+          <button class="btn btn-outline" id="follow-btn" onclick="toggleFollow()">+ Follow</button>
+        </div>
+      </div>
+
+      <!-- Key Ratios -->
+      <div class="metrics-grid" id="s-ratios" style="margin-top:16px;border-radius:var(--radius);overflow:hidden">
+        <!-- JS populated -->
+      </div>
+    </div>
+
+    <!-- Tabs + Chart layout -->
+    <div class="stock-layout">
+      <div>
+        <!-- Tabs -->
+        <div style="border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)">
+          <div class="tabs" id="stock-tabs">
+            <div class="tab active" onclick="switchTab('chart')">Chart</div>
+            <div class="tab" onclick="switchTab('analysis')">Analysis</div>
+            <div class="tab" onclick="switchTab('technical')">Technical</div>
+            <div class="tab" onclick="switchTab('sentiment')">Sentiment</div>
+            <div class="tab" onclick="switchTab('trend')">Trend</div>
+            <div class="tab" onclick="switchTab('explain')">[E] Explain</div>
+            <div class="tab" onclick="switchTab('predict')">[P] Predict</div>
+            <div class="tab" onclick="switchTab('peers')">Peers</div>
+            <div class="tab" onclick="switchTab('data')">Data</div>
+          </div>
+
+          <!-- Chart Tab -->
+          <div class="tab-content active chart-container" id="tab-chart">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+              <div class="timeframe-row" style="margin:0">
+                <button class="tf-btn" onclick="setTF(this,'1M')">1M</button>
+                <button class="tf-btn" onclick="setTF(this,'6M')">6M</button>
+                <button class="tf-btn active" onclick="setTF(this,'1Y')">1Y</button>
+                <button class="tf-btn" onclick="setTF(this,'3Y')">3Y</button>
+                <button class="tf-btn" onclick="setTF(this,'5Y')">5Y</button>
+                <button class="tf-btn" onclick="setTF(this,'Max')">Max</button>
+              </div>
+              <div style="margin-left:auto;display:flex;gap:6px">
+                <button class="tf-btn" onclick="setChartType('candlestick')">Candlestick</button>
+                <button class="tf-btn active" onclick="setChartType('line')">Line</button>
+              </div>
+            </div>
+            <canvas id="main-chart" width="800" height="320" style="width:100%;height:320px"></canvas>
+            <div style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap">
+              <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:4px;cursor:pointer">
+                <input type="checkbox" id="show-ema" checked onchange="drawChart()"> EMA 20
+              </label>
+              <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:4px;cursor:pointer">
+                <input type="checkbox" id="show-sma" checked onchange="drawChart()"> SMA 50
+              </label>
+              <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:4px;cursor:pointer">
+                <input type="checkbox" id="show-bb" onchange="drawChart()"> Bollinger Bands
+              </label>
+            </div>
+          </div>
+
+          <!-- Analysis Tab -->
+          <div class="tab-content chart-container" id="tab-analysis">
+            <div class="section-head" style="margin-top:0">Strengths</div>
+            <ul id="analysis-strengths" style="list-style:none;padding:0"></ul>
+            <div class="section-head">Weaknesses</div>
+            <ul id="analysis-weaknesses" style="list-style:none;padding:0"></ul>
+          </div>
+
+          <!-- Technical Tab -->
+          <div class="tab-content chart-container" id="tab-technical">
+            <canvas id="rsi-chart" width="800" height="140" style="width:100%;height:140px;margin-bottom:16px"></canvas>
+            <canvas id="macd-chart" width="800" height="140" style="width:100%;height:140px"></canvas>
+          </div>
+
+          <!-- Sentiment Tab -->
+          <div class="tab-content chart-container" id="tab-sentiment">
+            <div class="info-box">Sentiment scores computed using FinBERT on financial news headlines.</div>
+            <canvas id="sent-chart" width="800" height="220" style="width:100%;height:220px"></canvas>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px" id="sent-metrics"></div>
+          </div>
+
+          <!-- Trend Analysis Tab -->
+          <div class="tab-content chart-container" id="tab-trend">
+            <div class="info-box">Analyzes price momentum, moving average signals, and trend strength over multiple timeframes.</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+              <div style="background:var(--surface);border:1px solid var(--border);padding:16px;border-radius:6px">
+                <div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">SHORT-TERM TREND (20D)</div>
+                <div style="font-size:24px;font-weight:700;color:var(--text-primary);margin-bottom:8px" id="trend-short">—</div>
+                <div style="font-size:12px;color:var(--text-secondary)" id="trend-short-desc">Loading...</div>
+              </div>
+              <div style="background:var(--surface);border:1px solid var(--border);padding:16px;border-radius:6px">
+                <div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">MEDIUM-TERM TREND (50D)</div>
+                <div style="font-size:24px;font-weight:700;color:var(--text-primary);margin-bottom:8px" id="trend-medium">—</div>
+                <div style="font-size:12px;color:var(--text-secondary)" id="trend-medium-desc">Loading...</div>
+              </div>
+              <div style="background:var(--surface);border:1px solid var(--border);padding:16px;border-radius:6px">
+                <div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">LONG-TERM TREND (200D)</div>
+                <div style="font-size:24px;font-weight:700;color:var(--text-primary);margin-bottom:8px" id="trend-long">—</div>
+                <div style="font-size:12px;color:var(--text-secondary)" id="trend-long-desc">Loading...</div>
+              </div>
+              <div style="background:var(--surface);border:1px solid var(--border);padding:16px;border-radius:6px">
+                <div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">OVERALL SIGNAL</div>
+                <div style="font-size:24px;font-weight:700;color:var(--accent);margin-bottom:8px" id="trend-overall">—</div>
+                <div style="font-size:12px;color:var(--text-secondary)" id="trend-overall-desc">Loading...</div>
+              </div>
+            </div>
+            
+            <div style="background:var(--surface);border:1px solid var(--border);padding:16px;border-radius:6px">
+              <div style="font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:12px">Price Action Indicators</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12px">
+                <div><span style="color:var(--text-secondary)">vs EMA 20:</span> <span id="trend-ema20" style="font-weight:600">—</span></div>
+                <div><span style="color:var(--text-secondary)">vs SMA 50:</span> <span id="trend-sma50" style="font-weight:600">—</span></div>
+                <div><span style="color:var(--text-secondary)">Momentum (ROC):</span> <span id="trend-roc" style="font-weight:600">—</span></div>
+                <div><span style="color:var(--text-secondary)">Trend Strength:</span> <span id="trend-strength" style="font-weight:600">—</span></div>
+              </div>
+            </div>
+
+            <canvas id="trend-chart" width="800" height="200" style="width:100%;height:200px;margin-top:16px"></canvas>
+          </div>
+
+          <!-- Explain Tab -->
+          <div class="tab-content chart-container" id="tab-explain">
+            <div class="info-box">SHAP (SHapley Additive exPlanations) values show each feature's contribution to the LSTM model's prediction.</div>
+            <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
+              <label style="font-size:13px;color:var(--text-secondary)">Features to show:</label>
+              <input type="range" id="shap-n" min="5" max="20" value="12" oninput="renderShap(parseInt(this.value))" style="width:140px">
+              <span id="shap-n-label" style="font-size:13px;color:var(--accent);font-weight:600">12</span>
+            </div>
+            <div id="shap-bars"></div>
+            <div class="section-head" style="margin-top:24px">Feature Group Breakdown</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+              <canvas id="shap-pie" width="280" height="220" style="width:100%;height:220px"></canvas>
+              <div id="shap-group-bars" style="display:flex;flex-direction:column;justify-content:center;gap:6px"></div>
+            </div>
+          </div>
+
+          <!-- Predict Tab -->
+          <div class="tab-content chart-container" id="tab-predict">
+            <div class="info-box">Runs 100 Monte Carlo forward passes with Dropout active. Gives mean prediction + 95% confidence interval.</div>
+            <div style="text-align:center;padding:20px 0" id="predict-content">
+              <button class="btn btn-primary" style="font-size:14px;padding:10px 24px" onclick="runMCPrediction()">▶ Run Prediction</button>
+            </div>
+          </div>
+
+          <!-- Peers Tab -->
+          <div class="tab-content chart-container" id="tab-peers">
+            <div class="tbl-wrap" style="border:none;box-shadow:none">
+              <table class="data-table" id="peers-table">
+                <thead><tr><th>Company</th><th>CMP</th><th>P/E</th><th>Market Cap</th><th>RSI</th><th>Sentiment</th></tr></thead>
+                <tbody id="peers-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Data Tab -->
+          <div class="tab-content chart-container" id="tab-data">
+            <div class="tbl-wrap" style="border:none;box-shadow:none;max-height:380px;overflow-y:auto">
+              <table class="data-table" id="data-table">
+                <thead><tr><th>Date</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th><th>RSI</th><th>MACD</th><th>Sentiment</th></tr></thead>
+                <tbody id="data-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div id="stock-sidebar">
+        <div class="sidebar-block">
+          <div class="sidebar-title">About</div>
+          <div class="about-text" id="s-about-text" style="font-size:13px;color:var(--text-secondary);line-height:1.6"></div>
+          <div class="about-kp">
+            <div class="kp-title">Key Points</div>
+            <div id="s-key-points"></div>
+          </div>
+          <span class="read-more" onclick="toggleAbout()">READ MORE ›</span>
+        </div>
+
+        <div class="sidebar-block">
+          <div class="sidebar-title">Quick Ratios</div>
+          <div id="s-quick-ratios"></div>
+        </div>
+
+        <div class="sidebar-block">
+          <div class="sidebar-title">Model Info</div>
+          <div id="s-model-info" style="font-size:12px;color:var(--text-secondary);line-height:1.8"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SCREENER ═══════════════════════════════════════════ -->
+<div id="page-screener" class="page">
+  <div class="main-container visible">
+    <div style="font-size:20px;font-weight:700;margin-bottom:4px">Stock Screener</div>
+    <div style="font-size:13px;color:var(--text-muted);margin-bottom:20px">Filter all tracked stocks by technical and sentiment criteria</div>
+
+    <div class="filter-bar">
+      <div class="filter-group">
+        <label class="filter-label">RSI Min</label>
+        <input type="number" class="filter-input" id="f-rsi-min" value="0" min="0" max="100" oninput="applyFilters()">
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">RSI Max</label>
+        <input type="number" class="filter-input" id="f-rsi-max" value="100" min="0" max="100" oninput="applyFilters()">
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Min Sentiment</label>
+        <input type="number" class="filter-input" id="f-sent-min" value="-1" min="-1" max="1" step="0.1" oninput="applyFilters()">
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Exchange</label>
+        <select class="filter-input" id="f-exchange" onchange="applyFilters()">
+          <option value="all">All</option>
+          <option value="NASDAQ">NASDAQ</option>
+          <option value="NSE">NSE</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="applyFilters()">Apply</button>
+      <button class="btn btn-outline" onclick="resetFilters()">Reset</button>
+    </div>
+
+    <div class="quick-chips">
+      <span class="quick-chip" onclick="quickFilter('oversold')">[DOWN] RSI Oversold (&lt;35)</span>
+      <span class="quick-chip" onclick="quickFilter('overbought')">[UP] RSI Overbought (&gt;70)</span>
+      <span class="quick-chip" onclick="quickFilter('positive-sent')">[+] Positive Sentiment</span>
+      <span class="quick-chip" onclick="quickFilter('macd-bull')">[M] MACD Bullish</span>
+      <span class="quick-chip" onclick="quickFilter('model-ready')">[P] Model Trained</span>
+    </div>
+
+    <div style="font-size:13px;color:var(--text-muted);margin-bottom:8px" id="screen-count">Showing all stocks</div>
+    <div class="tbl-wrap">
+      <table class="data-table">
+        <thead><tr>
+          <th>Company</th><th>Exchange</th><th>CMP</th><th>Change%</th><th>RSI</th><th>MACD</th><th>BB Width</th><th>Sentiment</th><th>Model</th><th>SHAP</th>
+        </tr></thead>
+        <tbody id="screener-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ AI PREDICT ═══════════════════════════════════════════ -->
+<div id="page-predict" class="page">
+  <div class="main-container visible">
+    <div style="font-size:20px;font-weight:700;margin-bottom:4px">AI Predict — All Stocks</div>
+    <div style="font-size:13px;color:var(--text-muted);margin-bottom:20px">LSTM + Attention + Monte Carlo Dropout — uncertainty-aware next-day price forecasts</div>
+    <div class="info-box">100 MC forward passes per stock. Confidence intervals reflect model uncertainty. Narrower CI = more confident prediction.</div>
+
+    <div class="tbl-wrap" style="margin-top:12px">
+      <table class="data-table">
+        <thead><tr><th>Stock</th><th>Last Close</th><th>Predicted Close</th><th>Change</th><th>95% CI</th><th>Std Dev</th><th>Confidence</th></tr></thead>
+        <tbody id="predict-all-body"></tbody>
+      </table>
+    </div>
+
+    <div class="section-head" style="margin-top:24px">Prediction Visualization</div>
+    <canvas id="predict-bar-chart" height="200" style="width:100%;height:200px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:12px"></canvas>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ ABOUT ═══════════════════════════════════════════ -->
+<div id="page-about" class="page">
+  <div class="main-container visible">
+    <!-- Hero Section -->
+    <div class="about-hero" style="text-align:center;padding:60px 40px;background:linear-gradient(135deg,#0b6e4f 0%,#085c42 100%);border-radius:8px;margin-bottom:40px">
+      <h1 style="font-size:48px;color:#fff;margin-bottom:12px">stockk.</h1>
+      <p style="font-size:18px;color:#e8f5f0;max-width:700px;margin:0 auto;line-height:1.6">An open-source, explainable AI stock analysis platform powered by LSTM with Attention, SHAP, and Monte Carlo Dropout.</p>
+    </div>
+
+    <!-- Key Features Section -->
+    <div style="margin-bottom:48px">
+      <h2 style="font-size:24px;font-weight:600;margin-bottom:24px;color:var(--text-primary)">Key Features</h2>
+      <div class="grid-3" style="gap:20px">
+        <div class="card" style="text-align:center;padding:32px 24px;border:1px solid var(--border);border-radius:8px;background:var(--surface);transition:all 0.3s">
+          <div style="font-size:40px;margin-bottom:16px">🧠</div>
+          <div class="card-title" style="font-size:16px;font-weight:600;margin-bottom:8px">Deep Learning</div>
+          <div style="font-size:14px;color:var(--text-secondary);line-height:1.6">LSTM + Attention model trained on 18 features including price, technical indicators, and sentiment.</div>
+        </div>
+        <div class="card" style="text-align:center;padding:32px 24px;border:1px solid var(--border);border-radius:8px;background:var(--surface);transition:all 0.3s">
+          <div style="font-size:40px;margin-bottom:16px">🔬</div>
+          <div class="card-title" style="font-size:16px;font-weight:600;margin-bottom:8px">SHAP Explainability</div>
+          <div style="font-size:14px;color:var(--text-secondary);line-height:1.6">Every prediction explained — see which features drive the model's confidence and why.</div>
+        </div>
+        <div class="card" style="text-align:center;padding:32px 24px;border:1px solid var(--border);border-radius:8px;background:var(--surface);transition:all 0.3s">
+          <div style="font-size:40px;margin-bottom:16px">📊</div>
+          <div class="card-title" style="font-size:16px;font-weight:600;margin-bottom:8px">Uncertainty Quantification</div>
+          <div style="font-size:14px;color:var(--text-secondary);line-height:1.6">Monte Carlo Dropout produces 95% confidence intervals with 100 stochastic forward passes.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- How It Works Section -->
+    <div style="margin-bottom:48px;background:linear-gradient(135deg,#f2f2f2,#ffffff);padding:32px;border-radius:8px;border-left:4px solid var(--accent)">
+      <h2 style="font-size:20px;font-weight:600;margin-bottom:16px;color:var(--text-primary)">How It Works</h2>
+      <p style="font-size:14px;color:var(--text-secondary);line-height:1.8;margin-bottom:16px">
+        stockk. ingests <strong>OHLCV price data</strong>, <strong>9 technical indicators</strong> (RSI, MACD, Bollinger Bands, EMA, SMA), and <strong>4 FinBERT sentiment scores</strong> for each stock. These <strong>18 features</strong> are fed as a 60-day rolling window into an LSTM + Attention model. The attention mechanism weights important days in the sequence, and SHAP TreeExplainer computes feature attributions for transparency.
+      </p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:13px;color:var(--text-secondary)">
+        <div style="background:var(--surface);padding:12px;border-radius:4px"><strong>Input:</strong> 60-day price & sentiment sequences</div>
+        <div style="background:var(--surface);padding:12px;border-radius:4px"><strong>Model:</strong> LSTM + Multi-head Attention</div>
+        <div style="background:var(--surface);padding:12px;border-radius:4px"><strong>Explainability:</strong> SHAP + Feature Attribution</div>
+        <div style="background:var(--surface);padding:12px;border-radius:4px"><strong>Uncertainty:</strong> Monte Carlo (100 passes)</div>
+      </div>
+    </div>
+
+    <!-- Data & Coverage Section -->
+    <div style="margin-bottom:48px;display:grid;grid-template-columns:1fr 1fr;gap:24px">
+      <div style="background:var(--surface);padding:24px;border:1px solid var(--border);border-radius:8px">
+        <h3 style="font-size:16px;font-weight:600;margin-bottom:12px;color:var(--accent)">Covered Stocks</h3>
+        <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px">Currently tracking 6 stocks across NASDAQ and NSE India markets. Extensible — add any ticker to config.py and re-run the pipeline.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+          <code style="background:#f0f0f0;padding:8px;border-radius:4px">AAPL</code>
+          <code style="background:#f0f0f0;padding:8px;border-radius:4px">MSFT</code>
+          <code style="background:#f0f0f0;padding:8px;border-radius:4px">GOOGL</code>
+          <code style="background:#f0f0f0;padding:8px;border-radius:4px">TCS.NS</code>
+          <code style="background:#f0f0f0;padding:8px;border-radius:4px">RELIANCE.NS</code>
+          <code style="background:#f0f0f0;padding:8px;border-radius:4px">INFY.NS</code>
+        </div>
+      </div>
+      <div style="background:var(--surface);padding:24px;border:1px solid var(--border);border-radius:8px">
+        <h3 style="font-size:16px;font-weight:600;margin-bottom:12px;color:var(--accent)">Tech Stack</h3>
+        <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px">Built with modern ML and web technologies for performance and scalability.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+          <code style="background:#f0f0f0;padding:8px;border-radius:4px">PyTorch</code>
+          <code style="background:#f0f0f0;padding:8px;border-radius:4px">SHAP</code>
+          <code style="background:#f0f0f0;padding:8px;border-radius:4px">FinBERT</code>
+          <code style="background:#f0f0f0;padding:8px;border-radius:4px">Flask</code>
+          <code style="background:#f0f0f0;padding:8px;border-radius:4px">Plotly</code>
+          <code style="background:#f0f0f0;padding:8px;border-radius:4px">yfinance</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pipeline Section -->
+    <div style="margin-bottom:48px">
+      <h2 style="font-size:20px;font-weight:600;margin-bottom:16px;color:var(--text-primary)">Data Pipeline</h2>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:24px;overflow-x:auto">
+        <div style="display:flex;gap:12px;align-items:center;font-size:13px;color:var(--text-secondary);flex-wrap:wrap">
+          <div style="background:#e8f5f0;padding:8px 12px;border-radius:4px;font-weight:500">fetch_prices.py</div>
+          <div style="color:#999">→</div>
+          <div style="background:#e8f5f0;padding:8px 12px;border-radius:4px;font-weight:500">fetch_news.py</div>
+          <div style="color:#999">→</div>
+          <div style="background:#e8f5f0;padding:8px 12px;border-radius:4px;font-weight:500">sentiment.py</div>
+          <div style="color:#999">→</div>
+          <div style="background:#e8f5f0;padding:8px 12px;border-radius:4px;font-weight:500">build_dataset.py</div>
+          <div style="color:#999">→</div>
+          <div style="background:#e8f5f0;padding:8px 12px;border-radius:4px;font-weight:500">train.py</div>
+          <div style="color:#999">→</div>
+          <div style="background:#e8f5f0;padding:8px 12px;border-radius:4px;font-weight:500">shap_explainer.py</div>
+          <div style="color:#999">→</div>
+          <div style="background:#e8f5f0;padding:8px 12px;border-radius:4px;font-weight:500">dashboard</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Disclaimer Section -->
+    <div style="background:#fff3cd;border:1px solid #ffc107;padding:20px;border-radius:8px;margin-bottom:32px">
+      <div style="display:flex;gap:12px">
+        <div style="font-size:20px">⚠️</div>
+        <div>
+          <strong style="color:#333">Disclaimer</strong>
+          <p style="font-size:13px;color:#666;margin:4px 0 0 0">This platform is for educational and demonstration purposes. Predictions are not financial advice. Past performance does not guarantee future results. Always consult a financial advisor before making investment decisions.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <strong>stockk.</strong> · Explainable AI Stock Analysis · LSTM + Attention · SHAP · Monte Carlo<br>
+  <span style="margin-top:4px;display:block">Data for demonstration. Not financial advice.</span>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
